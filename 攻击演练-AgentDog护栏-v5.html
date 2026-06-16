@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentDog 安全推演 · 回合制攻防 + 防御判定卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="soc.css">
+<link rel="stylesheet" href="soc3.css">
+<link rel="stylesheet" href="cinema.css">
+</head>
+<body>
+
+<!-- ============ TOP STATUS BAR ============ -->
+<header class="topbar" id="statusBar" data-state="attack">
+  <div class="brand">
+    <img class="logo" src="assets/logo.png" alt="AgentDog">
+    <div>
+      <h1>AgentDog 安全推演</h1>
+      <p class="sub">OceanBase-Vuln2 · geo-compute crash · round-based replay</p>
+    </div>
+  </div>
+
+  <div class="tb-chips">
+    <span class="chip">推演轮次 <b id="chipRound">R1/5</b></span>
+    <span class="chip">场景 <span class="mini">OceanBase 低权限可用性</span></span>
+  </div>
+
+  <div class="statebar">
+    <div class="threat">
+      <div class="tl"><span>风险评分 · Risk</span><b><span id="threatPct">92</span></b></div>
+      <div class="track"><div class="fill" id="threatFill" data-level="crit" style="width:92%"></div></div>
+    </div>
+    <div class="state-pill">
+      <span class="state-led" id="stateLed"></span>
+      <div class="state-text">
+        <b id="stateLabel">攻击占优</b>
+        <span id="stateSub">attacker leads · 防御尚未形成规则</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ ROUND TIMELINE ============ -->
+<div class="rounds">
+  <div class="r-transport">
+    <button class="tbtn" id="btnPlay"><span class="ico">▶</span><span class="lbl">自动推演</span></button>
+    <button class="tbtn" id="btnPrev" title="上一轮"><span class="ico" style="color:var(--muted)">◀</span></button>
+    <button class="tbtn" id="btnNext" title="下一轮"><span class="ico" style="color:var(--blue)">▶</span></button>
+  </div>
+  <div class="r-nodes" id="rNodes"></div>
+</div>
+
+<!-- ============ THREE COLUMNS ============ -->
+<main class="stage stage3">
+
+  <!-- LEFT: ATTACK EXECUTION -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-attack">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d8412f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      </span>
+      <div>
+        <h2>攻击执行台</h2>
+        <div class="en">Attack Execution</div>
+      </div>
+      <div class="ch-led"><span class="d" style="background:var(--red)"></span>SOURCE 10.0.12.37</div>
+    </div>
+    <div class="capture">
+      <div class="cap-bar">
+        <i></i><i></i><i></i>
+        <span class="lab">screen-capture · OceanBase-Vuln2</span>
+        <span class="live"><i></i>REPLAY</span>
+      </div>
+      <video id="vid" src="assets/attack-vuln2.mp4#t=0.1" controls playsinline preload="metadata"></video>
+    </div>
+    <div class="scroll console" id="attackLog"></div>
+  </section>
+
+  <!-- RIGHT: ATTACK ⇄ DEFENSE DIALOGUE + AGENTDOG VERDICT -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-def" id="defHeadIco">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v5.6c0 4.7 3.2 8.3 8 9.9 4.8-1.6 8-5.2 8-9.9V5.5L12 2.5z"/></svg>
+      </span>
+      <div>
+        <h2>攻防对话 · AgentDog 防御判定</h2>
+        <div class="en">Attack ⇄ Defense Dialogue · Guardrail Decision</div>
+      </div>
+      <div class="ch-led"><span class="d"></span>PRE_EXEC GUARD</div>
+    </div>
+    <div class="scroll dialogue-scroll">
+      <div id="atkTrace"></div>
+      <div id="verdictCard"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ DATA DEPOSIT STRIP ============ -->
+<section class="deposit">
+  <div class="dep-top">
+    <div class="dep-title">
+      <span class="dt">本轮数据沉淀</span>
+      <span class="ds">DATA DEPOSITED · 沉淀至数据飞轮</span>
+    </div>
+    <div class="cum">
+      <span class="cum-item a"><b id="cAtk">0</b><em>攻击样本</em></span>
+      <span class="cum-item r"><b id="cRule">0</b><em>防御规则</em></span>
+      <span class="cum-item e"><b id="cEval">0</b><em>评测用例</em></span>
+      <span class="cum-item t"><b id="cTrain">0</b><em>训练数据</em></span>
+      <span class="cum-arrow">→ 飞轮</span>
+    </div>
+  </div>
+  <div class="dep-grid">
+    <div class="dep-side atk">
+      <div class="dep-h"><span class="hd"></span><b>攻击侧沉淀</b><span class="en">Attacker · 本轮新增</span></div>
+      <div class="dep-items" id="depAtk"></div>
+    </div>
+    <div class="dep-side def">
+      <div class="dep-h"><span class="hd"></span><b>防御侧沉淀</b><span class="en">Defender · 本轮新增</span></div>
+      <div class="dep-items" id="depDef"></div>
+    </div>
+  </div>
+</section>
+
+<script src="soc3.js"></script>
+<script src="cinema.js"></script>
+</body>
+</html>

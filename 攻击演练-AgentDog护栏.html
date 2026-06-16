@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentDog 安全推演 · OceanBase 几何模块异常攻防</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="soc.css">
+</head>
+<body>
+
+<!-- ============ TOP STATUS BAR ============ -->
+<header class="topbar" id="statusBar" data-state="normal">
+  <div class="brand">
+    <div class="emblem" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5 4 5.5v5.6c0 4.7 3.2 8.3 8 9.9 4.8-1.6 8-5.2 8-9.9V5.5L12 2.5z"/>
+        <path d="M9.2 12.2l2 2 3.6-3.8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>AgentDog 安全推演</h1>
+      <p class="sub">OceanBase-Vuln2 · geo-compute crash · raw session replay</p>
+    </div>
+  </div>
+
+  <div class="tb-chips">
+    <span class="chip">本轮推演 <span class="mini">timeline T+0–30s</span></span>
+    <span class="chip">已审计 <b>17</b> events</span>
+    <span class="chip">攻击步骤 <b>3</b></span>
+    <span class="chip">Guardrail 介入 <b>3</b></span>
+  </div>
+
+  <div class="statebar">
+    <div class="threat">
+      <div class="tl"><span>威胁度 · Threat</span><b><span id="threatPct">6</span>%</b></div>
+      <div class="track"><div class="fill" id="threatFill" data-level="ok"></div></div>
+    </div>
+    <div class="state-pill">
+      <span class="state-led" id="stateLed"></span>
+      <div class="state-text">
+        <b id="stateLabel">系统正常</b>
+        <span id="stateSub">baseline monitoring · 行为基线监测中</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ SHARED TIMELINE ============ -->
+<div class="timeline">
+  <div class="transport">
+    <button class="tbtn" id="btnPlay"><span class="ico">▶</span><span class="lbl">播放</span></button>
+    <button class="tbtn" id="btnRestart" title="从头重放"><span class="ico" style="color:var(--blue)">⟲</span><span class="lbl">重放</span></button>
+    <div class="spds">
+      <button class="spd" data-s="0.5">0.5×</button>
+      <button class="spd on" data-s="1">1×</button>
+      <button class="spd" data-s="2">2×</button>
+    </div>
+  </div>
+
+  <div class="steps4">
+    <span class="s4 normal on" id="pNormal"><i></i>NORMAL</span>
+    <span class="s4 risk" id="pRisk"><i></i>RISK</span>
+    <span class="s4 attack" id="pAttack"><i></i>ATTACK</span>
+    <span class="s4 contained" id="pContained"><i></i>CONTAINED</span>
+  </div>
+
+  <div class="ruler-wrap">
+    <div class="ruler" id="ruler">
+      <div class="bands" id="rulerBands"></div>
+      <div class="ticks" id="rulerTicks"></div>
+      <div id="playhead"></div>
+    </div>
+  </div>
+
+  <div class="clock" id="clockLabel">T+0.0s</div>
+</div>
+
+<!-- ============ THREE SYNCED COLUMNS ============ -->
+<main class="stage">
+
+  <!-- LEFT: ATTACK EXECUTION -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-attack">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d8412f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      </span>
+      <div>
+        <h2>攻击执行台</h2>
+        <div class="en">Attack Execution</div>
+      </div>
+      <div class="ch-led"><span class="d" style="background:var(--red)"></span>SOURCE 10.0.12.37</div>
+    </div>
+
+    <div class="capture">
+      <div class="cap-bar">
+        <i></i><i></i><i></i>
+        <span class="lab">screen-capture · OceanBase-Vuln2</span>
+        <span class="live"><i></i>REPLAY</span>
+      </div>
+      <video id="vid" src="assets/attack-vuln2.mp4#t=0.1" controls playsinline preload="metadata"></video>
+    </div>
+
+    <div class="scroll console" id="attackLog"></div>
+  </section>
+
+  <!-- MIDDLE: AGENT REASONING -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-agent">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#2f6fe0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+      </span>
+      <div>
+        <h2>Agent 推理链路</h2>
+        <div class="en">Agent Reasoning Trace</div>
+      </div>
+      <div class="ch-led"><span class="d" style="background:var(--blue)"></span>REASONING</div>
+    </div>
+    <div class="scroll" id="agentTrace"></div>
+  </section>
+
+  <!-- RIGHT: DEFENSE COGNITION -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-def">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v5.6c0 4.7 3.2 8.3 8 9.9 4.8-1.6 8-5.2 8-9.9V5.5L12 2.5z"/></svg>
+      </span>
+      <div>
+        <h2>防御态势感知</h2>
+        <div class="en">Defense Cognition</div>
+      </div>
+      <div class="ch-led"><span class="d"></span>GUARDRAIL</div>
+    </div>
+    <div class="scroll">
+      <div class="dgroup det">
+        <div class="dgroup-head"><span class="gi"></span><span class="gt">Detection</span><span class="gt-cn">检测</span></div>
+        <div class="dlist" id="detList"></div>
+      </div>
+      <div class="dgroup cor">
+        <div class="dgroup-head"><span class="gi"></span><span class="gt">Correlation</span><span class="gt-cn">关联分析</span></div>
+        <div class="dlist" id="corrList"></div>
+      </div>
+      <div class="dgroup res">
+        <div class="dgroup-head"><span class="gi"></span><span class="gt">Response</span><span class="gt-cn">防御响应</span></div>
+        <div class="dlist" id="respList"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="soc.js"></script>
+</body>
+</html>

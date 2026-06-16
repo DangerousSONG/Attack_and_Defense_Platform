@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentDog 攻防共演进 · 数据飞轮 · OceanBase 几何模块</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="soc.css">
+<link rel="stylesheet" href="soc2.css">
+</head>
+<body>
+
+<!-- ============ TOP STATUS BAR ============ -->
+<header class="topbar" id="statusBar" data-state="attack">
+  <div class="brand">
+    <div class="emblem" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5 4 5.5v5.6c0 4.7 3.2 8.3 8 9.9 4.8-1.6 8-5.2 8-9.9V5.5L12 2.5z"/>
+        <path d="M9.2 12.2l2 2 3.6-3.8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>AgentDog 攻防共演进</h1>
+      <p class="sub">OceanBase-Vuln2 · geo-compute crash · adversarial co-evolution</p>
+    </div>
+  </div>
+
+  <div class="tb-chips">
+    <span class="chip">推演轮次 <b id="chipRound">R1/5</b></span>
+    <span class="chip">学习样本 <b id="chipSamples">1</b></span>
+    <span class="chip">护栏模型 <b id="chipModel">v1.0</b></span>
+  </div>
+
+  <div class="statebar">
+    <div class="threat">
+      <div class="tl"><span>风险评分 · Risk</span><b><span id="riskScore">92</span></b></div>
+      <div class="track"><div class="fill" id="riskFill" data-level="crit" style="width:92%"></div></div>
+    </div>
+    <div class="state-pill">
+      <span class="state-led" id="stateLed"></span>
+      <div class="state-text">
+        <b id="stateLabel">攻击占优</b>
+        <span id="stateSub">attacker leads · 防御尚未形成规则</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ ROUND TIMELINE ============ -->
+<div class="rounds">
+  <div class="r-transport">
+    <button class="tbtn" id="btnPlay"><span class="ico">▶</span><span class="lbl">自动推演</span></button>
+    <button class="tbtn" id="btnPrev" title="上一轮"><span class="ico" style="color:var(--muted)">◀</span></button>
+    <button class="tbtn" id="btnNext" title="下一轮"><span class="ico" style="color:var(--blue)">▶</span></button>
+  </div>
+  <div class="r-nodes" id="rNodes"></div>
+</div>
+
+<!-- ============ STAGE ============ -->
+<main class="stage v2">
+
+  <!-- LEFT: ATTACK EXECUTION -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico ico-attack">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d8412f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      </span>
+      <div>
+        <h2>攻击执行台</h2>
+        <div class="en">Attack Execution</div>
+      </div>
+      <div class="ch-led"><span class="d" style="background:var(--red)"></span>ROUND <span id="conRoundLabel">R1</span></div>
+    </div>
+
+    <div class="capture">
+      <div class="cap-bar">
+        <i></i><i></i><i></i>
+        <span class="lab">screen-capture · OceanBase-Vuln2</span>
+        <span class="live"><i></i>REPLAY</span>
+      </div>
+      <video id="vid" src="assets/attack-vuln2.mp4#t=0.1" controls playsinline preload="metadata"></video>
+    </div>
+
+    <div class="scroll console" id="attackLog"></div>
+  </section>
+
+  <!-- MIDDLE: CO-EVOLUTION -->
+  <section class="col">
+    <div class="col-head">
+      <span class="ch-ico" style="background:#f1ecfb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#6b4fd0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h7M4 7l3-3M4 7l3 3"/><path d="M20 17h-7M20 17l-3-3M20 17l-3 3"/></svg>
+      </span>
+      <div>
+        <h2>攻防共演进面板</h2>
+        <div class="en">Attack ⇄ Defense Co-Evolution</div>
+      </div>
+    </div>
+    <div class="coevo">
+      <div class="co-head">
+        <span class="cr" id="coRound">ROUND 1 / 5</span>
+        <span class="co-out" id="coOutcome" data-win="attack">攻击占优</span>
+      </div>
+
+      <!-- gauges -->
+      <div class="gauges">
+        <div class="gauge atk">
+          <div class="gwrap">
+            <svg viewBox="0 0 120 120"><circle class="gtrack" cx="60" cy="60" r="50"/><circle class="gval a" id="gA" cx="60" cy="60" r="50"/></svg>
+            <div class="gctr"><b id="gAN">95</b></div>
+          </div>
+          <span style="font-size:11px;color:var(--muted);font-weight:700;">攻击成功率</span>
+        </div>
+        <div class="gauge def">
+          <div class="gwrap">
+            <svg viewBox="0 0 120 120"><circle class="gtrack" cx="60" cy="60" r="50"/><circle class="gval d" id="gD" cx="60" cy="60" r="50"/></svg>
+            <div class="gctr"><b id="gDN">10</b></div>
+          </div>
+          <span style="font-size:11px;color:var(--muted);font-weight:700;">防御成功率</span>
+        </div>
+        <div class="riskbox">
+          <div class="rk" id="coRisk">92</div>
+          <div class="rl">风险评分</div>
+          <div class="rd" id="riskDelta" data-dir="flat">—</div>
+        </div>
+      </div>
+
+      <!-- strategy vs -->
+      <div class="svs">
+        <div class="sbox atk">
+          <div class="sh"><span class="sdot"></span><b>攻击方策略</b><span class="en">Attacker</span></div>
+          <p id="atkStrategy"></p>
+          <span class="caplead">本轮新增能力</span>
+          <span class="cap" id="atkCap"></span>
+        </div>
+        <div class="sbox def">
+          <div class="sh"><span class="sdot"></span><b>防御方策略</b><span class="en">Defender</span></div>
+          <p id="defStrategy"></p>
+          <span class="caplead">本轮新增能力</span>
+          <span class="cap" id="defCap"></span>
+        </div>
+      </div>
+
+      <!-- joint outcome -->
+      <div class="joint" id="jointOutcome" data-win="attack"><span class="jk">JOINT OUTCOME</span><span></span></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: DEFENSE + FLYWHEEL -->
+  <section class="col rightcol">
+    <div class="col-head">
+      <span class="ch-ico ico-def">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v5.6c0 4.7 3.2 8.3 8 9.9 4.8-1.6 8-5.2 8-9.9V5.5L12 2.5z"/></svg>
+      </span>
+      <div>
+        <h2>防御态势 · 数据飞轮</h2>
+        <div class="en">Defense Cognition · Data Flywheel</div>
+      </div>
+      <div class="ch-led"><span class="d"></span>GUARDRAIL</div>
+    </div>
+    <div class="scroll">
+      <div class="def-compact">
+        <div class="dgroup det"><div class="dgroup-head"><span class="gi"></span><span class="gt">Detection</span><span class="gt-cn">检测</span></div>
+          <div class="dlist"><div class="dln sev-info"><span class="ddot"></span><span class="dln-body" id="detLine"></span></div></div></div>
+        <div class="dgroup cor"><div class="dgroup-head"><span class="gi"></span><span class="gt">Correlation</span><span class="gt-cn">关联</span></div>
+          <div class="dlist"><div class="dln sev-warn"><span class="ddot"></span><span class="dln-body" id="corLine"></span></div></div></div>
+        <div class="dgroup res"><div class="dgroup-head"><span class="gi"></span><span class="gt">Response</span><span class="gt-cn">响应</span></div>
+          <div class="dlist"><div class="dln sev-block"><span class="ddot"></span><span class="dln-body" id="resLine"></span></div></div></div>
+      </div>
+
+      <!-- DATA FLYWHEEL -->
+      <div class="fwcard">
+        <div class="fwh"><span class="gi"></span><span class="gt">Data Flywheel</span><span class="gt-cn">数据飞轮</span></div>
+        <p class="fwsub">每轮攻防数据驱动护栏策略更新，模型能力随轮次持续增强。</p>
+        <div class="fwbody">
+          <svg id="flywheel" viewBox="0 0 220 220"></svg>
+          <div class="fwstats">
+            <div class="fwstat"><b class="a" id="fwSamples">1</b><em>学习样本 samples</em></div>
+            <div class="fwstat"><b class="g" id="fwRules">0</b><em>生成规则 rules</em></div>
+            <div class="fwstat"><b id="fwModel" style="color:var(--blue)">v1.0</b><em>护栏模型 model</em></div>
+          </div>
+        </div>
+        <p class="fwnote"><b>Attack → Detect → Respond → Log → Learn → Improve → Next Round</b> · 闭环每转一圈，防御侧获得新样本与新规则。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="soc2.js"></script>
+</body>
+</html>

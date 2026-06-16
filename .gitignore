@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+
+# scratch screenshots
+_*.png
+[0-9][0-9]-_*.png
+.thumbnail
+
+# uploads (source material, not part of the deliverable)
+uploads/
